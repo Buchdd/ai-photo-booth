@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Photo Booth - Простая версия</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .upload-section, .controls-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+        }
+        
+        .upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .upload-area.dragover {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+        
+        #imagePreview {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        #imagePreview img {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 10px;
+            border: 3px solid white;
+        }
+        
+        .style-presets {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .style-btn {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .style-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .style-btn.active {
+            background: #4CAF50;
+            border-color: #4CAF50;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            margin: 15px 0;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(45deg, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .result-section {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .result-images {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .result-image {
+            text-align: center;
+        }
+        
+        .result-image img {
+            max-width: 350px;
+            max-height: 350px;
+            border-radius: 10px;
+            border: 3px solid white;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            display: none;
+        }
+        
+        .status.success {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid #4CAF50;
+            display: block;
+        }
+        
+        .status.error {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid #f44336;
+            display: block;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 5px solid white;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .download-btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #2196F3, #0D47A1);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI Photo Booth</h1>
+            <p class="subtitle">Простая версия • Всё в одном файле • Работает сразу</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="upload-section">
+                <h2>📸 Загрузите фото</h2>
+                <div class="upload-area" id="uploadArea">
+                    <p style="font-size: 1.2em; margin-bottom: 10px;">
+                        <strong>Перетащите сюда файл</strong><br>
+                        или кликните для выбора
+                    </p>
+                    <p style="opacity: 0.8; font-size: 0.9em;">
+                        Поддерживаются: JPG, PNG, WEBP<br>
+                        Максимальный размер: 10MB
+                    </p>
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                </div>
+                
+                <div id="imagePreview"></div>
+            </div>
+            
+            <div class="controls-section">
+                <h2>✨ Выберите стиль</h2>
+                
+                <div class="style-presets">
+                    <div class="style-btn" onclick="setStyle('Космонавт')">🚀 Космонавт</div>
+                    <div class="style-btn" onclick="setStyle('Супергерой')">🦸 Супергерой</div>
+                    <div class="style-btn" onclick="setStyle('Пират')">🏴‍☠️ Пират</div>
+                    <div class="style-btn" onclick="setStyle('Киберпанк')">🤖 Киберпанк</div>
+                    <div class="style-btn" onclick="setStyle('Аниме')">🌸 Аниме</div>
+                    <div class="style-btn" onclick="setStyle('Ван Гог')">🎨 Ван Гог</div>
+                    <div class="style-btn" onclick="setStyle('Акварель')">🖌️ Акварель</div>
+                    <div class="style-btn" onclick="setStyle('Рыцарь')">⚔️ Рыцарь</div>
+                </div>
+                
+                <input type="text" 
+                       id="promptInput" 
+                       placeholder="Или введите свой стиль..." 
+                       value="Космонавт">
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Обрабатываю изображение... 5-10 секунд</p>
+                </div>
+                
+                <button id="processBtn" onclick="processImage()">
+                    🎨 Преобразовать фото!
+                </button>
+                
+                <div class="status" id="status"></div>
+            </div>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <h2>🎭 Результат</h2>
+            <div class="result-images">
+                <div class="result-image">
+                    <h3>Оригинал</h3>
+                    <img id="originalResult" src="" alt="Оригинал">
+                </div>
+                <div class="result-image">
+                    <h3>Результат</h3>
+                    <img id="editedResult" src="" alt="Результат">
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <a id="downloadLink" class="download-btn" href="#" download="ai_photo_booth.png">
+                    💾 Скачать результат
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = null;
+        
+        // Drag & Drop
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+        
+        function handleFileSelect(file) {
+            if (!file.type.match('image.*')) {
+                showStatus('Пожалуйста, выберите изображение', 'error');
+                return;
+            }
+            
+            if (file.size > 10 * 1024 * 1024) {
+                showStatus('Файл слишком большой (макс. 10MB)', 'error');
+                return;
+            }
+            
+            currentFile = file;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('imagePreview').innerHTML = `
+                    <img src="${e.target.result}" alt="Предпросмотр">
+                `;
+                showStatus('Фото готово к преобразованию!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function setStyle(style) {
+            document.getElementById('promptInput').value = style;
+            document.querySelectorAll('.style-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(style)) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+        
+        async function processImage() {
+            if (!currentFile) {
+                showStatus('Сначала загрузите фото!', 'error');
+                return;
+            }
+            
+            const prompt = document.getElementById('promptInput').value.trim();
+            if (!prompt) {
+                showStatus('Введите описание стиля!', 'error');
+                return;
+            }
+            
+            // Показываем загрузку
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('processBtn').disabled = true;
+            showStatus('Начинаю обработку...', 'success');
+            
+            const formData = new FormData();
+            formData.append('image', currentFile);
+            formData.append('prompt', prompt);
+            
+            try {
+                const response = await fetch('/api/edit', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Показываем результаты
+                    document.getElementById('originalResult').src = result.original;
+                    document.getElementById('editedResult').src = result.edited;
+                    document.getElementById('downloadLink').href = result.edited;
+                    document.getElementById('resultSection').style.display = 'block';
+                    showStatus('✅ Готово!', 'success');
+                } else {
+                    showStatus('Ошибка: ' + result.error, 'error');
+                }
+            } catch (error) {
+                showStatus('Ошибка соединения: ' + error, 'error');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('processBtn').disabled = false;
+            }
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + type;
+            
+            if (type !== 'error') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 3000);
+            }
+        }
+        
+        // Активируем первый стиль по умолчанию
+        setStyle('Космонавт');
+    </script>
+</body>
+</html>
